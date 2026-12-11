@@ -14,6 +14,7 @@ public class Block {
     private String data;
     private long timeStamp;
     private int nonce; // Number used once for mining
+    private int difficulty; // Difficulty the block was mined with
 
     // Block Constructor
     public Block(String data, String previousHash) {
@@ -45,6 +46,7 @@ public class Block {
 
     // 2. Consensus Algorithm (Proof of Work)
     public void mineBlock(int difficulty) {
+        this.difficulty = difficulty;
         // Create a string with difficulty * "0" (e.g., "0000")
         String target = new String(new char[difficulty]).replace('\0', '0');
 
@@ -59,4 +61,6 @@ public class Block {
     public String getData() { return data; }
     public void setData(String data) { this.data = data; } // Used to simulate tampering
     public int getNonce() { return nonce; }
+    public int getDifficulty() { return difficulty; }
+    public long getTimeStamp() { return timeStamp; }
 }
