@@ -53,6 +53,10 @@ public class Block {
             nonce++;
             hash = calculateHash();
         }
-        System.out.println("Block Mined! : " + hash);
     }
+
+    // Getters and Setter for GUI interaction
+    public String getData() { return data; }
+    public void setData(String data) { this.data = data; } // Used to simulate tampering
+    public int getNonce() { return nonce; }
 }
