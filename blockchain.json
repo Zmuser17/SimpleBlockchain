@@ -1,0 +1,34 @@
+[
+  {
+    "hash": "000052b8fcf02d25bfda3fef09f6ad988c9585a5e358cd69daa494f0b4791333",
+    "previousHash": "0",
+    "data": "Genesis Block",
+    "timeStamp": 1797021869645,
+    "nonce": 61611,
+    "difficulty": 4
+  },
+  {
+    "hash": "000028f8ebd37b11282551b9c4c21effb83f65ac724644d828b7f222216f6463",
+    "previousHash": "000052b8fcf02d25bfda3fef09f6ad988c9585a5e358cd69daa494f0b4791333",
+    "data": "Alice pays Bob 10",
+    "timeStamp": 1797021870015,
+    "nonce": 49581,
+    "difficulty": 4
+  },
+  {
+    "hash": "00000dd97bea30ce7828f8b95c587e9775600c55d8cb7ddcc3641cb9d4c54e0d",
+    "previousHash": "000028f8ebd37b11282551b9c4c21effb83f65ac724644d828b7f222216f6463",
+    "data": "Bob pays Carol 5",
+    "timeStamp": 1797021870593,
+    "nonce": 343477,
+    "difficulty": 5
+  },
+  {
+    "hash": "0003cc03499a65232ee7aa50a2710ae0ed51f4d49df54487d1c794213792a114",
+    "previousHash": "00000dd97bea30ce7828f8b95c587e9775600c55d8cb7ddcc3641cb9d4c54e0d",
+    "data": "Carol pays Dave 2",
+    "timeStamp": 1797021871279,
+    "nonce": 1101,
+    "difficulty": 3
+  }
+]
