@@ -2,13 +2,18 @@ package simpleblockchain;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Date;
 
 /**
- * Практика 10. Майнинг-утилита с выбором сложности, всплывающими
- * подсказками с полными хэшами и цветовой индикацией (каскадный эффект).
+ * Практики 10-11. Майнинг-утилита с выбором сложности, всплывающими
+ * подсказками, цветовой индикацией (каскадный эффект), сохранением
+ * цепочки в JSON и загрузкой из JSON.
  */
 public class BlockchainGUI extends JFrame {
 
@@ -20,6 +25,8 @@ public class BlockchainGUI extends JFrame {
     private JSpinner difficultySpinner;
     private JButton mineButton;
     private JButton validateButton;
+    private JButton saveJsonButton;
+    private JButton loadJsonButton;
     private JLabel statusLabel;
     private JPanel chainPanel;
 
@@ -31,28 +38,33 @@ public class BlockchainGUI extends JFrame {
 
     public BlockchainGUI() {
         setTitle("Java Blockchain Visualizer");
-        setSize(980, 500);
+        setSize(1120, 520);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
 
         // --- TOP PANEL: Controls ---
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
-        topPanel.add(new JLabel("Block Data:"));
-        dataField = new JTextField(16);
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
+        topPanel.add(new JLabel("Data:"));
+        dataField = new JTextField(14);
         topPanel.add(dataField);
 
-        topPanel.add(new JLabel("Difficulty:"));
+        topPanel.add(new JLabel("Diff:"));
         difficultySpinner = new JSpinner(new SpinnerNumberModel(4, 1, 6, 1));
         topPanel.add(difficultySpinner);
 
-        mineButton = new JButton("Mine & Add Block");
-        validateButton = new JButton("Validate Chain");
+        mineButton = new JButton("Mine Block");
+        validateButton = new JButton("Validate");
+        saveJsonButton = new JButton("Save JSON");
+        loadJsonButton = new JButton("Load JSON");
+
         statusLabel = new JLabel("Status: Ready");
-        statusLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        statusLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
 
         topPanel.add(mineButton);
         topPanel.add(validateButton);
+        topPanel.add(saveJsonButton);
+        topPanel.add(loadJsonButton);
         topPanel.add(statusLabel);
         add(topPanel, BorderLayout.NORTH);
 
@@ -66,6 +78,8 @@ public class BlockchainGUI extends JFrame {
         // --- BUTTON ACTIONS ---
         mineButton.addActionListener(e -> addNewBlock());
         validateButton.addActionListener(e -> checkChainValidity());
+        saveJsonButton.addActionListener(e -> saveBlockchainToJson());
+        loadJsonButton.addActionListener(e -> loadBlockchainFromJson());
 
         // Initialize with Genesis Block
         addGenesisBlock();
@@ -125,6 +139,88 @@ public class BlockchainGUI extends JFrame {
                 }
             }
         }.execute();
+    }
+
+    // --- EXPORT TO JSON ---
+    private void saveBlockchainToJson() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Save Blockchain as JSON");
+        fileChooser.setSelectedFile(new File("blockchain.json"));
+        fileChooser.setFileFilter(new FileNameExtensionFilter("JSON Files (*.json)", "json"));
+
+        if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File file = fileChooser.getSelectedFile();
+            if (!file.getName().toLowerCase().endsWith(".json")) {
+                file = new File(file.getAbsolutePath() + ".json");
+            }
+
+            try {
+                Files.write(file.toPath(), buildJson().getBytes(StandardCharsets.UTF_8));
+                JOptionPane.showMessageDialog(this, "Blockchain saved successfully to:\n" + file.getAbsolutePath());
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Error saving file: " + ex.getMessage(), "Save Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    // Builds a JSON array with all blocks of the chain
+    private String buildJson() {
+        StringBuilder jsonBuilder = new StringBuilder("[\n");
+        for (int i = 0; i < blockchain.size(); i++) {
+            jsonBuilder.append(blockchain.get(i).toJson());
+            if (i < blockchain.size() - 1) {
+                jsonBuilder.append(",");
+            }
+            jsonBuilder.append("\n");
+        }
+        jsonBuilder.append("]");
+        return jsonBuilder.toString();
+    }
+
+    // --- LOAD FROM JSON ---
+    private void loadBlockchainFromJson() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Load Blockchain from JSON");
+        fileChooser.setFileFilter(new FileNameExtensionFilter("JSON Files (*.json)", "json"));
+
+        if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File file = fileChooser.getSelectedFile();
+            try {
+                String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+                loadFromJsonText(content);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Failed to load JSON: " + ex.getMessage(), "Load Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    // Parses a JSON array of blocks, replaces the chain and validates it
+    private void loadFromJsonText(String content) {
+        if (!content.startsWith("[") || !content.endsWith("]")) {
+            throw new IllegalArgumentException("Invalid JSON array format.");
+        }
+
+        // Split JSON array into individual block objects
+        String inner = content.substring(1, content.length() - 1).trim();
+        ArrayList<Block> loadedChain = new ArrayList<>();
+
+        if (!inner.isEmpty()) {
+            String[] objects = inner.split("\\},\\s*\\{");
+            for (String obj : objects) {
+                String cleanObj = obj.trim();
+                if (!cleanObj.startsWith("{")) cleanObj = "{" + cleanObj;
+                if (!cleanObj.endsWith("}")) cleanObj = cleanObj + "}";
+                loadedChain.add(Block.fromJson(cleanObj));
+            }
+        }
+
+        if (loadedChain.isEmpty()) {
+            throw new IllegalArgumentException("JSON file contains no blocks.");
+        }
+
+        blockchain = loadedChain;
+        refreshChainDisplay();
+        checkChainValidity();
     }
 
     private void refreshChainDisplay() {
