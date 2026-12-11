@@ -16,19 +16,27 @@ public class SimpleBlockchain {
         System.out.println("Mining block 1...");
         blockchain.add(new Block("First Block Data", "0"));
         blockchain.get(0).mineBlock(difficulty);
+        System.out.println("Block Mined! : " + blockchain.get(0).hash);
 
         // Add Second Block
         System.out.println("Mining block 2...");
         blockchain.add(new Block("Second Block Data", blockchain.get(blockchain.size() - 1).hash));
         blockchain.get(1).mineBlock(difficulty);
+        System.out.println("Block Mined! : " + blockchain.get(1).hash);
 
         // Add Third Block
         System.out.println("Mining block 3...");
         blockchain.add(new Block("Third Block Data", blockchain.get(blockchain.size() - 1).hash));
         blockchain.get(2).mineBlock(difficulty);
+        System.out.println("Block Mined! : " + blockchain.get(2).hash);
 
         // Validate the blockchain integrity
         System.out.println("\nIs Blockchain Valid? : " + isChainValid());
+
+        // Tamper test: change the data of block 2 after mining
+        System.out.println("\nTampering with block 2 data...");
+        blockchain.get(1).setData("Second Block Data (changed)");
+        System.out.println("Is Blockchain Valid? : " + isChainValid());
     }
 
     // 3. Chain Validation Algorithm

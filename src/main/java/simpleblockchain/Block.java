@@ -14,6 +14,7 @@ public class Block {
     private String data;
     private long timeStamp;
     private int nonce; // Number used once for mining
+    private int difficulty; // Difficulty the block was mined with
 
     // Block Constructor
     public Block(String data, String previousHash) {
@@ -21,6 +22,16 @@ public class Block {
         this.previousHash = previousHash;
         this.timeStamp = new Date().getTime();
         this.hash = calculateHash();
+    }
+
+    // Constructor for loading a saved block from JSON
+    public Block(String hash, String previousHash, String data, long timeStamp, int nonce, int difficulty) {
+        this.hash = hash;
+        this.previousHash = previousHash;
+        this.data = data;
+        this.timeStamp = timeStamp;
+        this.nonce = nonce;
+        this.difficulty = difficulty;
     }
 
     // 1. Hashing Algorithm (SHA-256)
@@ -45,6 +56,7 @@ public class Block {
 
     // 2. Consensus Algorithm (Proof of Work)
     public void mineBlock(int difficulty) {
+        this.difficulty = difficulty;
         // Create a string with difficulty * "0" (e.g., "0000")
         String target = new String(new char[difficulty]).replace('\0', '0');
 
@@ -53,6 +65,63 @@ public class Block {
             nonce++;
             hash = calculateHash();
         }
-        System.out.println("Block Mined! : " + hash);
     }
+
+    // --- JSON Serialization ---
+    public String toJson() {
+        return "  {\n"
+                + "    \"hash\": \"" + escapeJson(hash) + "\",\n"
+                + "    \"previousHash\": \"" + escapeJson(previousHash) + "\",\n"
+                + "    \"data\": \"" + escapeJson(data) + "\",\n"
+                + "    \"timeStamp\": " + timeStamp + ",\n"
+                + "    \"nonce\": " + nonce + ",\n"
+                + "    \"difficulty\": " + difficulty + "\n"
+                + "  }";
+    }
+
+    public static Block fromJson(String jsonObject) {
+        String hash = extractString(jsonObject, "hash");
+        String previousHash = extractString(jsonObject, "previousHash");
+        String data = extractString(jsonObject, "data");
+        long timeStamp = Long.parseLong(extractNumber(jsonObject, "timeStamp"));
+        int nonce = Integer.parseInt(extractNumber(jsonObject, "nonce"));
+        int difficulty = Integer.parseInt(extractNumber(jsonObject, "difficulty"));
+        return new Block(hash, previousHash, data, timeStamp, nonce, difficulty);
+    }
+
+    private static String escapeJson(String text) {
+        return text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
+    }
+
+    private static String unescapeJson(String text) {
+        return text.replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\");
+    }
+
+    private static String extractString(String json, String key) {
+        String pattern = "\"" + key + "\": \"";
+        int start = json.indexOf(pattern) + pattern.length();
+        int end = start;
+        while (end < json.length()) {
+            if (json.charAt(end) == '"' && json.charAt(end - 1) != '\\') break;
+            end++;
+        }
+        return unescapeJson(json.substring(start, end));
+    }
+
+    private static String extractNumber(String json, String key) {
+        String pattern = "\"" + key + "\": ";
+        int start = json.indexOf(pattern) + pattern.length();
+        int end = start;
+        while (end < json.length() && (Character.isDigit(json.charAt(end)) || json.charAt(end) == '-')) {
+            end++;
+        }
+        return json.substring(start, end);
+    }
+
+    // Getters and Setter for GUI interaction
+    public String getData() { return data; }
+    public void setData(String data) { this.data = data; } // Used to simulate tampering
+    public int getNonce() { return nonce; }
+    public int getDifficulty() { return difficulty; }
+    public long getTimeStamp() { return timeStamp; }
 }
